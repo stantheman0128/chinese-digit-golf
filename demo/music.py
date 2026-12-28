@@ -1,5 +1,5 @@
-"""py -X utf8 demo/music.py：用 numpy 合成原創配樂（五聲音階撥弦＋低音＋輕打點），換進 demo/chinese-digits.mp4；沒有使用任何現成音樂或取樣"""
-import subprocess,wave
+"""py -X utf8 demo/music.py：用 numpy 合成原創配樂（五聲音階撥弦＋低音＋輕打點），換進 demo/chinese-digits.mp4（加 --en 換英文版）；沒有使用任何現成音樂或取樣"""
+import subprocess,sys,wave
 from pathlib import Path
 import numpy as np
 from numba import njit
@@ -43,5 +43,5 @@ for d,g in((.031,.18),(.047,.14),(.083,.1),(.131,.07)):  # 簡單空間感
     k=int(d*SR);S[:,k:]+=g*S[::-1,:-k]
 S=S[:,:n];S[:,-int(1.2*SR):]*=np.linspace(1,0,int(1.2*SR))**1.5;S/=abs(S).max()/.8
 with wave.open(str(W/'music.wav'),'wb') as f:f.setnchannels(2);f.setsampwidth(2);f.setframerate(SR);f.writeframes((S.T*32767).astype('<i2').tobytes())
-v=R/'chinese-digits.mp4';o=W/'mixed.mp4'
+v=R/('chinese-digits-en.mp4' if '--en' in sys.argv else 'chinese-digits.mp4');o=W/'mixed.mp4'
 subprocess.run(['ffmpeg','-y','-v','error','-i',str(v),'-i',str(W/'music.wav'),'-map','0:v','-map','1:a','-c:v','copy','-af','loudnorm=I=-16:TP=-1.5:LRA=11','-ar','48000','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',str(o)],check=True);v.write_bytes(o.read_bytes());print(v,v.stat().st_size//1024,'KB')

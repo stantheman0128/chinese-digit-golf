@@ -4,7 +4,7 @@
 import json,math,re,secrets,sqlite3,sys
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-D=Path(__file__).parent;CONSENT='2026-12-29-web1';MAX=200_000
+D=Path(__file__).parent;CONSENT='2026-12-29-web2';MAX=200_000
 FILES={'/':('index.html','text/html'),'/core.js':('core.js','text/javascript'),'/models.js':('models.js','text/javascript'),'/font.woff2':('font.woff2','font/woff2')}
 UID=re.compile(r'[0-9a-f]{32}');IDS=set(re.findall(r'"id": "([^"]+)"',(D/'models.js').read_text(encoding='utf8')))
 SCHEMA='''CREATE TABLE IF NOT EXISTS writers(id TEXT PRIMARY KEY,split TEXT NOT NULL CHECK(split IN('train','exam')));

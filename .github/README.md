@@ -2,7 +2,7 @@
 
 一支 137 bytes 的 Python 程式，認得手寫的零到九，權重就藏在字串裡。
 
-**線上試寫：<https://stan-shih.com/chinese-digits/>**　｜　[31 秒示範影片](../demo/chinese-digits.mp4)
+**線上試寫：<https://stan-shih.com/chinese-digits/>**　｜　31 秒示範影片：[中文](../demo/chinese-digits.mp4)、[English](../demo/chinese-digits-en.mp4)
 
 ```python
 from numpy import*
