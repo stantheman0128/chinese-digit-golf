@@ -1,0 +1,11 @@
+# 原始手寫資料與收到的筆跡都不進版本庫
+data/
+out/*
+!out/evo_scr_final_137_8273e38f.json
+!out/evo_zh28_final_138_6fc4534c.json
+site/data/
+__pycache__/
+NOTES.md
+demo/work/
+.wrangler/
+.claude/
