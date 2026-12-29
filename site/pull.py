@@ -10,6 +10,7 @@ def q(sql):
     return json.loads(r.stdout[r.stdout.index('['):])[0]['results']
 if '--count' in sys.argv:
     for r in q('SELECT w.split,COUNT(*) AS n,COUNT(DISTINCT s.writer) AS people,SUM(s.answer=s.label) AS ok FROM samples s JOIN writers w ON w.id=s.writer GROUP BY w.split'):print(r['split'],r['n'],'張',r['people'],'人，認對',r['ok'])
+    for r in q("SELECT day,SUM(n*(what='open')) AS o,SUM(n*(what='write')) AS w,SUM(n*(what='tap')) AS t FROM counts GROUP BY day ORDER BY day"):print(r['day'],'開啟',r['o'],'次，寫字',r['w'],'個，點答案',r['t'],'次')
 else:
     k='exam' if '--exam' in sys.argv else 'train';R=[];last=0
     while b:=q(f"SELECT s.rowid AS r,s.id,s.writer,s.label,s.answer,s.model,s.strokes FROM samples s JOIN writers w ON w.id=s.writer WHERE w.split='{k}' AND s.rowid>{last} ORDER BY s.rowid LIMIT 1000"):

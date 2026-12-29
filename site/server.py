@@ -4,13 +4,14 @@
 import json,math,re,secrets,sqlite3,sys
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-D=Path(__file__).parent;CONSENT='2026-12-29-web2';MAX=200_000
+D=Path(__file__).parent;CONSENT='2026-12-29-web3';MAX=200_000
 FILES={'/':('index.html','text/html'),'/core.js':('core.js','text/javascript'),'/models.js':('models.js','text/javascript'),'/font.woff2':('font.woff2','font/woff2')}
 UID=re.compile(r'[0-9a-f]{32}');IDS=set(re.findall(r'"id": "([^"]+)"',(D/'models.js').read_text(encoding='utf8')))
 SCHEMA='''CREATE TABLE IF NOT EXISTS writers(id TEXT PRIMARY KEY,split TEXT NOT NULL CHECK(split IN('train','exam')));
 CREATE TABLE IF NOT EXISTS samples(id TEXT PRIMARY KEY,writer TEXT NOT NULL REFERENCES writers(id),day TEXT NOT NULL,consent TEXT NOT NULL,
 label INTEGER NOT NULL,answer INTEGER NOT NULL,model TEXT NOT NULL,pointer TEXT NOT NULL,strokes TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS gone(id TEXT PRIMARY KEY);'''   # gone：刪除後作廢的隨機編號，擋住遲到的存檔
+CREATE TABLE IF NOT EXISTS gone(id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS counts(day TEXT NOT NULL,what TEXT NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(day,what));'''   # gone：刪除後作廢的隨機編號，擋住遲到的存檔
 class Bad(ValueError):pass
 def connect(path):
     c=sqlite3.connect(path,timeout=4);c.executescript(SCHEMA);c.execute('PRAGMA secure_delete=ON');return c
@@ -52,6 +53,12 @@ def forget(db,d):
             c.execute('BEGIN IMMEDIATE');c.execute('INSERT OR IGNORE INTO gone VALUES(?)',(d['writer'],));n=c.execute('DELETE FROM samples WHERE writer=?',(d['writer'],)).rowcount;c.execute('DELETE FROM writers WHERE id=?',(d['writer'],))
         return n
     finally:c.close()
+def count(db,d,day):   # 每日總次數，不帶編號
+    need(d.get('what') in('open','write','tap'),'沒有這個計數');c=connect(db)
+    try:
+        with c:c.execute('INSERT INTO counts VALUES(?,?,1) ON CONFLICT(day,what) DO UPDATE SET n=n+1',(day,d['what']))
+        return True
+    finally:c.close()
 class H(BaseHTTPRequestHandler):
     timeout=15
     def reply(s,code,body,kind='application/json'):
@@ -75,11 +82,12 @@ class H(BaseHTTPRequestHandler):
             n=s.headers.get('Content-Length','');need(n.isdigit() and 0<int(n)<=MAX,'資料太大或是空的')
             try:d=json.loads(s.rfile.read(int(n)))
             except (ValueError,RecursionError):raise Bad('格式不對')
-            if s.path!='/api/digits':return s.reply(404,{'error':'沒有這個功能'})
+            if s.path.split('?')[0]!='/api/digits':return s.reply(404,{'error':'沒有這個功能'})
             op=d.get('op') if isinstance(d,dict) else None
             if op=='save':s.reply(200,{'saved':save(s.server.db,d,date.today().isoformat())})
             elif op=='discard':s.reply(200,{'deleted':discard(s.server.db,d)})
             elif op=='forget':s.reply(200,{'deleted':forget(s.server.db,d)})
+            elif op=='count':s.reply(200,{'counted':count(s.server.db,d,date.today().isoformat())})
             else:raise Bad('沒有這個功能')
         except Bad as e:s.reply(400,{'error':str(e)})
         except sqlite3.Error as e:print('資料庫錯誤：',e,file=sys.stderr);s.reply(500,{'error':'存檔失敗'})

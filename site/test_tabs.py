@@ -36,6 +36,11 @@ with tempfile.TemporaryDirectory() as t,sync_playwright() as pw:
     write(b,[YI]);b.route('**/api/digits',lose);b.click('#digits .guess');msg(b);assert len(R())==n+1;b.unroute('**/api/digits');b.route('**/api/digits',lambda r:r.fulfill(status=429,json={'error':'x'}) if r.request.post_data_json['op']=='save' else r.continue_());b.click('#digits .guess');assert '沒有儲存' in msg(b) and len(R())==n;b.unroute('**/api/digits');print('回應遺失後遇到次數上限：那一筆有撤回')
     c2=ctx();c2.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error()}})");d=c2.new_page();E=[];d.on('pageerror',lambda e:E.append(str(e)));d.goto(U);assert d.is_hidden('#opt');n=len(R());write(d,[YI]);d.click('#digits .guess');assert '沒有儲存' in msg(d) and len(R())==n and not E;print('不能保存編號的瀏覽器：可玩、不存')
     e=ctx().new_page();e.goto(U);assert e.inner_text('#ans')=='六' and e.is_disabled('#digits button >> nth=6') and e.is_disabled('#undo');n=len(R());write(e,[YI]);assert e.inner_text('#ans')=='一';e.click('#digits .guess');msg(e);assert e.inner_text('#ans')=='一' and len(R())==n+1;e.click('#digits button >> nth=7');assert '已更改' in msg(e);r=R();assert len(r)==n+1 and sum((x['label'],x['answer'])==(7,1) for x in r)==2;print('點錯再選一次：同一筆改成新答案');r=sorted(map(str,R()));e.click('#opt');e.click('#digits button >> nth=2');assert '沒有更改' in msg(e) and sorted(map(str,R()))==r;e.click('#opt');print('開場示範「六」不會被存；回饋後字留在畫面上');write(e,ER);q=e.locator('#bars em').all_inner_texts();assert len(q)==10 and e.locator('#bars .on span').inner_text()==e.inner_text('#ans');e.click('#undo');assert e.inner_text('#ans')=='一';e.click('#undo');assert e.inner_text('#bars em')=='';assert sum(int(x[:-1]) for x in q)==100 and len(set(q))>5;print('占比',q,'；上一步正常')
+    import sqlite3
+    def C():
+        k=sqlite3.connect(db);r=dict(k.execute('SELECT what,SUM(n) FROM counts GROUP BY what'));k.close();return[r.get(w,0) for w in('open','write','tap')]
+    o=C();p=ctx().new_page();p.goto(U);write(p,ER);p.click('#digits .guess');msg(p);p.click('#digits button >> nth=7');msg(p);assert[x-y for x,y in zip(C(),o)]==[1,1,1],(o,C())
+    p.click('#opt');write(p,[YI]);p.click('#digits .guess');msg(p);p.reload();p.wait_for_timeout(500);assert[x-y for x,y in zip(C(),o)]==[1,1,1];print('每日計數：開啟、寫字、點答案各一次；改答案不重複數，關閉後不計')
     B.close()
     if not EXT:v.shutdown();v.server_close()
     print('全部通過')
