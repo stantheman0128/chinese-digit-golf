@@ -3,7 +3,7 @@ import copy,json,sys,tempfile,threading,unittest,urllib.error,urllib.request
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
 import server,export
-G=dict(consent=server.CONSENT,id='a'*32,writer='b'*32,label=6,answer=9,model='scr137-8273e38f',pointer='touch',strokes=[[[1.5,2],[30,40]]])
+G=dict(consent=server.CONSENT,id='a'*32,writer='b'*32,label=6,answer=9,model='sq137-57d92b8f',pointer='touch',strokes=[[[1.5,2],[30,40]]])
 def server_busy(s):
     r=urllib.request.Request(s.u+'/api/digits',json.dumps({'op':'save',**G}).encode(),{'Content-Type':'application/json'})
     try:urllib.request.urlopen(r,timeout=30);return 200

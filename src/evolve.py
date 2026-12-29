@@ -19,6 +19,8 @@ def load(ds,mode):
     if ds=='scr':   # 以螢幕手寫為主：生成筆跡＋臺灣人（奇數編號）變形＋少量英國紙本；驗證＝沒看過的臺灣人（偶數編號）
         g=np.load('data/scr.npz');t=np.load('data/tw.npz');e=t['w']%2==0
         return g['X'],g['y'].astype(int),t['X'][e],t['y'][e].astype(int)
+    if ds[:1]=='v':   # vary.py 產生的練習字，驗證／考題放在同一個檔
+        g=np.load(f'data/{ds}.npz');return g['X'],g['y'].astype(int),g['Xv'],g['yv'].astype(int)
     if ds=='fuse':  # 類別 0~9 是中文數字、10~19 是阿拉伯數字，輸出再 %10 變成數值
         a=load('mix',mode);b=load('mnist',mode);p=np.random.default_rng(6).permutation(len(b[1]))[:20000]
         return np.r_[a[0],b[0][p]],np.r_[a[1],b[1][p]+10],np.r_[a[2],b[2]],np.r_[a[3],b[3]+10]
@@ -69,7 +71,7 @@ def evolve(ds,e,s,budget,mode,pop=16,tc=float(os.environ.get('TC','12')),nsub=in
         from golf import run;out['test_exec']=float((run(out['prog'],Xv)==(yv%10 if n==20 else yv)).mean())
     if ds=='zy':
         from golf import run;g=dict(np.load('data/zy.npz'));out['gen']=float((run(out['prog'],g['Xv'])==g['yv']).mean())
-    if ds in('scr','all','bal'):
+    if ds in('scr','all','bal') or ds[:1]=='v':
         from golf import run;d=np.load('data/zh28.npz');k=(d['y']<10)&d['te'];out['uk']=float((run(out['prog'],d['X'][k])==d['y'][k]).mean());t=np.load('data/tw.npz');e=t['w']%2==0;out['tw']=float((run(out['prog'],t['X'][e])==t['y'][e]).mean())
     if n in(10,20) and os.path.exists('data/padtest.npz'):
         from golf import run;q=np.load('data/padtest.npz');h=run(out['prog'],q['X'])==q['y'];out['pad']={str(t):round(float(h[q['tag']==t].mean()),3) for t in np.unique(q['tag'])}
